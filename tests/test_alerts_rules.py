@@ -181,3 +181,12 @@ def test_check_all_reports_the_numbers_it_decided_on():
     assert set(got) == {"level", "rule", "rates", "burns", "streak"}
     assert got["rates"]["1h"] == pytest.approx(error_rate(rows, NOW, HOUR))
     assert got["burns"]["1h"] == pytest.approx(got["rates"]["1h"] / (1 - SLO))
+
+
+def test_a_streak_page_beats_a_burn_ticket():
+    """3 bad hours (6%) after a rough day (4%) burn the 3-day window over 1 (a ticket) AND trip the streak (a page): the page wins."""
+    rng = random.Random(21)
+    rows = make_rows(rng, 72, 50, {**{h: 0.04 for h in range(30, 46)}, 69: 0.06, 70: 0.06, 71: 0.06})
+    got = check_all(rows, NOW)
+    assert check(rows, NOW) == "ticket"
+    assert got["level"] == "page" and got["rule"] == "streak"

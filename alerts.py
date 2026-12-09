@@ -101,13 +101,13 @@ def streak_alert(rows, now, slo=SLO):
 
 def check_all(rows, now, slo=SLO):
     """Both rules together, for the running app: {"level": "page"|"ticket"|"ok", "rule": "burn"|"streak"|None,
-    "rates": {"1h", "6h", "3d"}, "burns": {...}, "streak": hours}. The burn rule wins a tie, since it is faster."""
+    "rates": {"1h", "6h", "3d"}, "burns": {...}, "streak": hours}. When both rules page, the burn rule is the one named, since it is faster."""
     rates = {"1h": error_rate(rows, now, HOUR), "6h": error_rate(rows, now, 6 * HOUR),
              "3d": error_rate(rows, now, 72 * HOUR)}
     burns = {k: burn_rate(v, slo) for k, v in rates.items()}
     streak = bad_hour_streak(rows, now, slo)
     level, rule = alert(rates, slo), "burn"
-    if level == "ok" and streak >= STREAK_HOURS:
+    if level != "page" and streak >= STREAK_HOURS:   # a ticket from the burn rule still gives way to a streak page
         level, rule = "page", "streak"
     if level == "ok":
         rule = None

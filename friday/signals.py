@@ -59,7 +59,8 @@ def budget(rows, now, slo, days=7):
     err = bad / total if total else 0.0
     minutes_budget = (1 - slo) * window_minutes
     minutes_spent = err * window_minutes
-    remaining_share = 1 - (bad / allowed) if allowed > 0 else (1.0 if bad == 0 else 0.0)
+    # round: 1% of 2,000 is 20.000000000000004 in floats, which would make "exactly a quarter left" read as just over
+    remaining_share = round(1 - (bad / allowed), 9) if allowed > 0 else (1.0 if bad == 0 else 0.0)
     return {
         "slo": slo, "days": days, "total": total, "bad": bad, "good": total - bad,
         "good_share": (total - bad) / total if total else None,
