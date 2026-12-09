@@ -1,12 +1,12 @@
-FRIDAY status at 2026-12-09T18:20:04Z
+FRIDAY status at 2026-12-09T18:25:43Z
   answering model   : backup
-  verdict           : DOWN  an alert is firing (burn rule): people are getting failed answers
-  alert level       : PAGE (rule: burn)  burn 1h 9.7, 6h 9.7, 3d 9.7, bad-hour streak 1
-  last hour         : 766 questions, 74 failed
-  last 5 minutes    : 766 questions, 74 failed   <- recovery shows here first
+  verdict           : RECOVERING  the last 20 questions all worked, but the 6h alert window still holds the earlier failures
+  alert level       : PAGE (rule: burn)  burn 1h 11.3, 6h 11.3, 3d 11.3, bad-hour streak 1
+  last hour         : 787 questions, 89 failed
+  last 5 minutes    : 787 questions, 89 failed   <- recovery shows here first
   last 10 questions : 0 failed of 10
   budget (7 days)   : 0% left, policy freeze
-  capacity today    : 671 of 1000 primary calls
-  last hour by model and status: backup/ok=95, primary/error=71, primary/ok=597, primary/retry=3
-  why they failed   : 71 x down: pretend primary model is down (HTTP 503)
+  capacity today    : 686 of 1000 primary calls
+  last hour by model and status: backup/ok=101, primary/error=86, primary/ok=597, primary/retry=3
+  why they failed   : 86 x down: pretend primary model is down (HTTP 503)
   why they failed   : 3 x same question again within 2 minutes

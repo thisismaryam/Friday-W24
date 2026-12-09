@@ -149,38 +149,46 @@ def main(argv=None):
         page = [ln.strip() for ln in open(alerts_path, encoding="utf-8") if "**PAGE**" in ln][0]
         notes.add("DETECT", "alert line: " + page)
 
-        # ---- RUNBOOK 1, 3: say it is an incident, tell people ---------------------------------------------------
-        notes.add("1 declare", "operator takes charge of the incident (one-person team, so: I am the lead)")
-        notes.add("3 tell people", "drafted for the friends' chat (practice: NOT actually sent): "
-                  "\"FRIDAY is failing to answer. We know, I'm on it, next update in 15 minutes.\"")
-        # ---- RUNBOOK 5 (look first) then 2: diagnose, then stop the harm ----------------------------------------
-        status = ops(["status"], env)
-        notes.add("5 diagnose", "ops status during the incident:\n" + status)
-        open(os.path.join(args.evidence, "ops-status-during.txt"), "w", encoding="utf-8").write(status + "\n")
+        # ---- RUNBOOK.md, step by step, in its order ------------------------------------------------------------
+        notes.add("1 declare", "I am the incident lead (one-person team); incident started when the PAGE was written")
+        before_switch = ops(["status"], env)             # step 4: ops status before each change goes in the notes
+        notes.add("4 notes", "ops status before the first change:\n" + before_switch)
+        open(os.path.join(args.evidence, "ops-status-during.txt"), "w", encoding="utf-8").write(before_switch + "\n")
         open(os.path.join(args.evidence, "dashboard-during.html"), "w", encoding="utf-8").write(get(base + "/dashboard"))
         notes.add("2 switch", ops(["switch", "backup"], env), "switch")
         probe_out = ops(["probe", "--url", base], env)
         notes.add("2 verify", "ops probe after the switch:\n" + probe_out)
         if "5 of 5 probes worked" not in probe_out:
             notes.add("BLOCKED", "the backup model did not answer every probe")
+            load.stop()
             return 1
         notes.add("2 verify", "answers work again (5 of 5 probes answered by the backup model)", "recovered")
+        notes.add("3 tell people", "drafted for the friends' chat (practice: NOT actually sent): \"FRIDAY is answering again "
+                  "(on a backup model, so it may be plainer). Cause still being checked. Next update in 15 minutes.\"")
         before = (load.sent, load.failed)
         time.sleep(6)
         notes.add("verify", f"live traffic during 6 s on the backup: {load.sent - before[0]} questions, {load.failed - before[1]} failed", "after_switch")
         after = ops(["status"], env)
-        notes.add("verify", "ops status after the switch:\n" + after)
+        notes.add("4 notes", "ops status after the switch:\n" + after)
         open(os.path.join(args.evidence, "ops-status-after-switch.txt"), "w", encoding="utf-8").write(after + "\n")
         open(os.path.join(args.evidence, "dashboard-after-switch.html"), "w", encoding="utf-8").write(get(base + "/dashboard"))
 
-        # ---- RUNBOOK 5: cause found and fixed, then back to the primary ----------------------------------------
-        notes.add("5 cause", "the cause: the pretend primary model was set to 'down' (the fault we injected)")
+        # ---- step 5: find the cause from `ops status`' "why they failed" lines, fix it, switch back ---------------
+        why = [ln.strip() for ln in after.splitlines() if "why they failed" in ln]
+        notes.add("5 diagnose", "read from ops status: " + (" / ".join(why) or "nothing"))
+        if not any("down:" in ln for ln in why):
+            notes.add("BLOCKED", "ops status did not show a down: failure; the cause could not be read from it")
+            load.stop()
+            return 1
+        notes.add("5 cause", "'down: ... HTTP 503' from the primary on every failed question: the primary model is down "
+                  "(here, the pretend primary we set to 'down' on purpose)")
         notes.add("5 fix", ops(["fault", "primary", "ok"], env), "fixed")
         notes.add("5 fix", ops(["switch", "primary"], env), "back_to_primary")
         notes.add("verify", "ops probe after switching back:\n" + ops(["probe", "--url", base], env))
         before = (load.sent, load.failed)
         time.sleep(6)
         notes.add("verify", f"live traffic during 6 s back on the primary: {load.sent - before[0]} questions, {load.failed - before[1]} failed", "end")
+        notes.add("6 next day", "postmortem to be written from these notes: postmortems/practice.md")
         load.stop()
         final = ops(["status"], env)
         notes.add("verify", "ops status at the end:\n" + final)
