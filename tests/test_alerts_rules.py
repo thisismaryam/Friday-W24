@@ -202,3 +202,9 @@ def test_check_all_names_the_window_that_tripped():
     got = check_all(warm + [{"time": NOW - 2 * HOUR - i, "status": "ok"} for i in range(11)], NOW)
     assert got["level"] == "page" and got["trigger"] == "6h" and got["rule"] == "burn"
     assert check_all(calm, NOW)["trigger"] is None
+
+
+def test_check_all_runs_the_starters_check_for_the_burn_rule(monkeypatch):
+    import alerts
+    monkeypatch.setattr(alerts, "check", lambda rows, now, slo=alerts.SLO: "ticket")
+    assert alerts.check_all([], NOW)["level"] == "ticket"

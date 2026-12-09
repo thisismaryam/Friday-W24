@@ -107,7 +107,7 @@ def check_all(rows, now, slo=SLO):
              "3d": error_rate(rows, now, 72 * HOUR)}
     burns = {k: burn_rate(v, slo) for k, v in rates.items()}
     streak = bad_hour_streak(rows, now, slo)
-    level, rule = alert(rates, slo), "burn"
+    level, rule = check(rows, now, slo), "burn"    # rule 1 is the starter's check(), called as it is
     trigger = None
     if burns["1h"] >= PAGE_1H - 1e-9:
         trigger = "1h"
