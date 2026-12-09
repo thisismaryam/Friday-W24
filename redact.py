@@ -98,7 +98,7 @@ _SECRET_PATTERNS = [
     re.compile(r"(?i)\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}"),
 ]
 _SECRET_ASSIGN = re.compile(
-    r"""(?i)\b((?:api[_-]?key|apikey|secret(?:[_-]?key)?|access[_-]?token|auth[_-]?token|token|password|passwd|pwd"""
+    r"""(?i)\b((?:[a-z_-]*key|secret(?:[_-]?key)?|access[_-]?token|auth[_-]?token|token|password|passwd|pwd"""
     r"""|authorization|client[_-]?secret)["']?\s*[:=]\s*["']?)(?:(?:Bearer|Basic)\s+)?[^\s"',;]{6,}""")
 
 _DATE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")                  # 2026-05-03: never part of a number
