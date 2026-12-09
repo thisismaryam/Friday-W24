@@ -171,7 +171,7 @@ mid-cleanup is not lost (tested with a writer running during five cleanups).
 **The real scheduled mechanism**: `friday/scheduler.py` is a small timer thread started by the server's start-up.
 `server.py` registers two jobs: the alert checker every 5 minutes and the retention cleanup once a day and once
 at start-up. A job that raises is logged and tried again; it cannot stop the others or the server.
-`tests/test_monitor_dashboard_server.py::test_the_running_app_really_runs_retention_and_the_alert_check_on_a_timer`
+`tests/test_server.py::test_the_running_app_really_runs_retention_and_the_alert_check_on_a_timer`
 starts the real app with 50 ms intervals and watches old rows disappear and a page appear. You can also run
 `python -m friday.ops retention` by hand. A row exactly 30 days old is kept; one second older goes.
 
