@@ -42,3 +42,44 @@ On a Mac or Linux, type `python3` if `python` is not found.
 
 Keep every sample value made up: emails at `example.com`, phone numbers from `07700 900000` to
 `07700 900999`, and published test cards such as `4242 4242 4242 4242`.
+
+---
+
+## What is in this repo now (the week 24 build)
+
+FRIDAY's server, its four signals, redacted storage, 30-day retention, a dashboard, two alert rules, a runbook and a
+real practice incident. The starter's own files and tests are unchanged except where its TODOs said to fill them in.
+
+| File | What it does |
+|---|---|
+| `alerts.py` | The starter's checker, TODOs filled (`burn_rate`, `alert`, `error_rate`, `check`), plus the streak rule: `bad_hour_streak`, `streak_alert`, `check_all` |
+| `redact.py` | The log cleaner: the five TODOs plus API secrets, international phones, cards with numbers stuck to them, cue-phrase names |
+| `server.py` | FastAPI: `POST /ask`, `GET /dashboard`, `GET /api/summary`, `GET /health`; starts the timers |
+| `friday/service.py` | The answer path: one question in, one metrics row out, status decided in one place |
+| `friday/store.py` | The only writer of `data/metrics.jsonl`; whitelists fields, redacts text |
+| `friday/models.py`, `friday/switch.py` | Primary and backup models (real or pretend) and the file that switches between them |
+| `friday/signals.py` | Traffic, p95 latency, errors, capacity, the SLO and the error budget |
+| `friday/monitor.py` | Runs `check_all` and writes `ALERTS.md` (and optionally a phone notification) |
+| `friday/retention.py`, `friday/scheduler.py` | The 30-day cleanup and the timer that runs it and the checker |
+| `friday/dashboard.py` | One self-contained HTML page: is FRIDAY OK against the SLO |
+| `friday/ops.py` | The runbook's commands: `status`, `switch`, `probe`, `fault`, `check`, `retention` |
+| `friday/practice.py`, `friday/traffic.py` | The practice incident runner and the synthetic traffic |
+| `OPS.md`, `RUNBOOK.md`, `WRITEUP.md`, `postmortems/practice.md` | The write-ups, filled from the real design and the real run |
+| `ALERTS.md`, `evidence/practice-incident/` | What the real checker wrote, and the logs and rows of the practice run |
+| `docs/ops.svg` | The architecture drawing |
+| `tests/` | The starter's tests, plus tests for every rule and module added |
+
+### Run it
+
+```
+python -m pip install -r requirements.txt
+python -m pytest                                   # no network, no key, writes only to temp folders
+python -m uvicorn server:app --port 8000           # FRIDAY with the pretend model; open http://127.0.0.1:8000/dashboard
+python -m friday.traffic --n 200 --rate 20         # in a second terminal: synthetic users
+python -m friday.dashboard                         # or write dashboard.html from data/metrics.jsonl
+python -m friday.practice --alerts ALERTS.md --evidence evidence/practice-incident   # the practice incident, again
+```
+
+Without `--alerts ALERTS.md` the practice writes its alerts to `data/practice/ALERTS.md`, so a re-run does not change
+the committed record. For the real model, copy `.env.example` to `.env`, set `FRIDAY_BACKEND=live` and your own key
+(`.env` is gitignored; nothing in Git holds a key).

@@ -103,7 +103,7 @@ _SECRET_ASSIGN = re.compile(
 
 _DATE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")                  # 2026-05-03: never part of a number
 _DIGIT_RUN = re.compile(r"(?<!\d)\d+(?:[ -]\d+)*(?!\d)")                 # digits, single spaces or dashes between
-# Phone numbers the starter's PHONE misses: a + number with brackets, dots or dashes, and the US 415-555-0132 shape.
+# Phone numbers the starter's PHONE misses: a + number with brackets, dots or dashes, and the US 415-555-xxxx shape.
 _PHONE_PLUS = re.compile(r"(?<![\w+.-])\+\d(?:[ ().-]{0,2}\d){7,}(?![\w])")
 _PHONE_ZERO = re.compile(r"(?<![\w+.-])\(?0(?:[ ()-]{0,2}\d){7,}(?![\w])")
 _PHONE_NANP = re.compile(r"(?<![\w+.-])\(?[2-9]\d{2}\)?[ .-]\d{3}[ .-]\d{4}(?![\w-])")

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" width="1120" height="660" role="img" aria-labelledby="t d" font-family="Segoe UI, system-ui, Arial, sans-serif">
+  <title id="t">FRIDAY in production: the whole flow</title>
+  <desc id="d">A question reaches the FRIDAY server, which uses the primary or backup model according to a switch file. Every row, log line and alert passes through redact() before it is stored. The stores are cleaned by a 30-day retention timer. The dashboard reads the metrics file. The alert checker reads it every 5 minutes and writes ALERTS.md and optionally a phone notification.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#33414f"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker>
+    <style>
+      .box{fill:#fff;stroke:#33414f;stroke-width:1.6}
+      .t{font-size:14px;fill:#16202a}.s{font-size:12px;fill:#4b5865}.h{font-size:13px;font-weight:700;fill:#16202a}
+      .ln{stroke:#33414f;stroke-width:1.6;fill:none}.dash{stroke-dasharray:6 5}
+      .lab{font-size:12px;fill:#33414f}
+    </style>
+  </defs>
+  <rect width="1120" height="660" fill="#f6f7f9"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#16202a">FRIDAY in production: signals, redaction, retention, alerts</text>
+
+  <!-- the person and the server -->
+  <rect class="box" x="24" y="300" width="130" height="64" rx="10"/>
+  <text class="h" x="89" y="328" text-anchor="middle">A person</text><text class="s" x="89" y="348" text-anchor="middle">asks a question</text>
+  <path class="ln" d="M154,332 L214,332" marker-end="url(#a)"/><text class="lab" x="184" y="322" text-anchor="middle">/ask</text>
+
+  <rect class="box" x="216" y="276" width="210" height="112" rx="10" stroke-width="2.4"/>
+  <text class="h" x="321" y="302" text-anchor="middle">FRIDAY server (server.py)</text>
+  <text class="s" x="321" y="324" text-anchor="middle">answers, then measures the 4 signals:</text>
+  <text class="s" x="321" y="342" text-anchor="middle">traffic, latency (p95), errors, capacity</text>
+  <text class="s" x="321" y="364" text-anchor="middle">status: ok | error | retry |</text>
+  <text class="s" x="321" y="379" text-anchor="middle">giveup | eval_fail</text>
+
+  <!-- models and the switch -->
+  <rect class="box" x="216" y="60" width="210" height="56" rx="10"/>
+  <text class="h" x="321" y="84" text-anchor="middle">Primary model</text><text class="s" x="321" y="102" text-anchor="middle">free cloud model, daily limit</text>
+  <rect class="box" x="500" y="60" width="210" height="56" rx="10"/>
+  <text class="h" x="605" y="84" text-anchor="middle">Backup model</text><text class="s" x="605" y="102" text-anchor="middle">local Ollama, no quota</text>
+  <rect class="box" x="216" y="170" width="210" height="60" rx="10" stroke-width="2.4"/>
+  <text class="h" x="321" y="192" text-anchor="middle">Backup model switch</text><text class="s" x="321" y="209" text-anchor="middle">data/model_switch.json</text><text class="s" x="321" y="223" text-anchor="middle">primary | backup</text>
+  <rect class="box" x="24" y="170" width="150" height="60" rx="10"/>
+  <text class="h" x="99" y="194" text-anchor="middle">You (operator)</text><text class="s" x="99" y="212" text-anchor="middle">ops switch backup</text>
+  <path class="ln" d="M174,200 L214,200" marker-end="url(#a)"/>
+  <path class="ln" d="M321,230 L321,274" marker-end="url(#a)"/><text class="lab" x="330" y="256">read each question</text>
+  <path class="ln" d="M290,274 L290,118" marker-end="url(#a)"/>
+  <path class="ln dash" d="M410,274 C480,230 540,160 580,118" marker-end="url(#a)"/><text class="lab" x="520" y="200">when switched</text>
+
+  <!-- redaction boundary -->
+  <rect x="470" y="296" width="150" height="72" rx="10" fill="#fde7e5" stroke="#b3261e" stroke-width="2.4"/>
+  <text class="h" x="545" y="324" text-anchor="middle" fill="#b3261e">redact()</text>
+  <text class="s" x="545" y="343" text-anchor="middle">emails, cards, phones,</text>
+  <text class="s" x="545" y="358" text-anchor="middle">names, API secrets</text>
+  <path d="M426,332 L468,332" stroke="#b3261e" stroke-width="2" fill="none" marker-end="url(#r)"/>
+  <text class="lab" x="447" y="322" text-anchor="middle">row,</text><text class="lab" x="447" y="352" text-anchor="middle">log</text>
+  <path d="M640,160 L640,520" stroke="#b3261e" stroke-width="1.6" stroke-dasharray="3 5" fill="none"/>
+  <text x="650" y="176" font-size="12" font-weight="700" fill="#b3261e">Nothing past this line is personal data</text>
+
+  <!-- stores -->
+  <rect x="660" y="196" width="230" height="226" rx="12" fill="#eef3f8" stroke="#33414f" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text class="h" x="675" y="216">Stores (all redacted first)</text>
+  <rect class="box" x="676" y="226" width="198" height="52" rx="8"/><text class="h" x="775" y="248" text-anchor="middle">data/metrics.jsonl</text><text class="s" x="775" y="266" text-anchor="middle">one row per question</text>
+  <rect class="box" x="676" y="290" width="198" height="52" rx="8"/><text class="h" x="775" y="312" text-anchor="middle">data/friday.log</text><text class="s" x="775" y="330" text-anchor="middle">the app's own log</text>
+  <rect class="box" x="676" y="354" width="198" height="52" rx="8"/><text class="h" x="775" y="376" text-anchor="middle">ALERTS.md</text><text class="s" x="775" y="394" text-anchor="middle">one line per page / ticket</text>
+  <path class="ln" d="M620,332 L658,332" stroke="#b3261e" marker-end="url(#r)"/>
+
+  <!-- readers -->
+  <rect class="box" x="930" y="200" width="170" height="70" rx="10" stroke-width="2.4"/>
+  <text class="h" x="1015" y="226" text-anchor="middle">Dashboard</text><text class="s" x="1015" y="245" text-anchor="middle">is FRIDAY OK against</text><text class="s" x="1015" y="260" text-anchor="middle">the 99% / 7-day SLO?</text>
+  <path class="ln" d="M874,252 L928,240" marker-end="url(#a)"/><text class="lab" x="900" y="226" text-anchor="middle">reads</text>
+
+  <rect class="box" x="930" y="310" width="170" height="92" rx="10" stroke-width="2.4"/>
+  <text class="h" x="1015" y="334" text-anchor="middle">Alert checker</text><text class="s" x="1015" y="353" text-anchor="middle">timer, every 5 minutes</text><text class="s" x="1015" y="370" text-anchor="middle">rule 1: burn rate</text><text class="s" x="1015" y="386" text-anchor="middle">rule 2: bad-hour streak</text>
+  <path class="ln" d="M874,262 C905,262 905,320 928,330" marker-end="url(#a)"/><text class="lab" x="912" y="300">reads</text>
+  <path class="ln" d="M928,392 C905,420 890,400 876,392" marker-end="url(#a)"/><text class="lab" x="905" y="436" text-anchor="middle">writes</text>
+
+  <rect class="box" x="930" y="470" width="170" height="64" rx="10"/>
+  <text class="h" x="1015" y="496" text-anchor="middle">Your phone</text><text class="s" x="1015" y="515" text-anchor="middle">ntfy.sh, if NTFY_TOPIC set</text>
+  <path class="ln dash" d="M1015,402 L1015,468" marker-end="url(#a)"/><text class="lab" x="1022" y="438">page / ticket</text>
+
+  <!-- retention -->
+  <rect class="box" x="660" y="470" width="230" height="64" rx="10" stroke-width="2.4"/>
+  <text class="h" x="775" y="496" text-anchor="middle">Retention timer</text><text class="s" x="775" y="515" text-anchor="middle">daily: deletes anything older than 30 days</text>
+  <path class="ln" d="M775,470 L775,424" marker-end="url(#a)"/>
+
+  <!-- runbook -->
+  <rect class="box" x="24" y="470" width="402" height="64" rx="10"/>
+  <text class="h" x="225" y="496" text-anchor="middle">RUNBOOK.md: on a page</text>
+  <text class="s" x="225" y="516" text-anchor="middle">declare, switch to backup and probe, tell people, find the cause, switch back</text>
+  <path class="ln dash" d="M1015,534 L1015,600 L225,600 L225,536" marker-end="url(#a)"/><text class="lab" x="620" y="592" text-anchor="middle">you read the page and follow the runbook</text>
+
+  <text class="s" x="24" y="640">Everything on this drawing runs on the pretend model with the network off in the tests. Red = where personal data is removed.</text>
+</svg>

@@ -146,7 +146,7 @@ Decisions, each with its reason:
   starts with 1 and has no spaces (a millisecond timestamp) is never a card.
 - **Dates are set aside first**, so a run like `2026-12-09 2026-12-10` can never be read as a card or phone.
 - **Phones: the starter's `PHONE`, plus** `+` numbers with brackets, dots or dashes, `00` and `0` prefixes, and US
-  `415-555-0132`. Two numbers run together are tagged as one, never half-tagged. A 4-4-4-4 digit run that fails
+  `415-555-xxxx`. Two numbers run together are tagged as one, never half-tagged. A 4-4-4-4 digit run that fails
   Luhn is a lookalike card and is left alone (the starter's test).
 - **Names: three layers, and an honest limit.** (1) `NAMES` in `redact.py`, read on every call, whole words,
   any case (`noor` is Noor; `Adam` is not `Ada`). (2) `FRIDAY_EXTRA_NAMES` in `.env` for names that should not be in Git.
