@@ -35,17 +35,20 @@ def post_ask(url, question, user, timeout=30):
 
 
 def run(url, n, rate, seed, retry_share=0.03, log=None):
-    """Send n questions at about `rate` per second. Returns {"sent", "ok", "failed"}."""
+    """Send n questions at about `rate` per second. Returns {"sent", "ok", "failed"}.
+    Every question is unique (a random number on the end) except the deliberate retries: the same user asking the
+    same question again straight away, which FRIDAY should count as a retry."""
     rng = random.Random(seed)
     sent = ok = 0
     last = None
     for i in range(n):
         if last and rng.random() < retry_share:
-            question = last                      # the same question again, soon: a retry
+            question, user = last                  # the same user, the same question, moments later
         else:
-            question = rng.choice(QUESTIONS) + (f" (#{rng.randint(1, 5000)})" if rng.random() < 0.7 else "")
-        last = question
-        code, body = post_ask(url, question, f"user{rng.randint(1, 30)}")
+            question = f"{rng.choice(QUESTIONS)} (ref {rng.randint(1, 10**9)})"
+            user = f"user{rng.randint(1, 30)}"
+        last = (question, user)
+        code, body = post_ask(url, question, user)
         sent += 1
         ok += code == 200
         if log:

@@ -1,1 +1,8 @@
 pytest==8.3.5
+# the server (server.py). The tests that need them skip themselves if they are missing.
+fastapi>=0.115,<1
+uvicorn>=0.34
+httpx>=0.27
+# only for FRIDAY_BACKEND=live and a .env file
+requests>=2.32
+python-dotenv>=1.0

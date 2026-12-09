@@ -266,3 +266,29 @@ def test_importing_the_server_creates_no_files_and_starts_no_thread(tmp_path, mo
     import importlib
     importlib.reload(server)
     assert os.listdir(tmp_path) == [] and threading.active_count() == before
+
+
+def test_ops_probe_reports_who_answered(settings, monkeypatch):
+    from friday import traffic
+    calls = []
+
+    def fake_post(url, question, user, timeout=30):
+        calls.append(url)
+        return (200, {"model": "backup", "latency_ms": 7}) if len(calls) != 2 else (502, {"detail": "down: x"})
+    monkeypatch.setattr(traffic, "post_ask", fake_post)
+    lines, ok = ops.probe("http://x", 3)
+    assert not ok and "4 of" not in lines[-1] and lines[-1].strip() == "2 of 3 probes worked"
+    assert "answered by the backup model in 7 ms" in lines[0] and "HTTP 502" in lines[1] and "down: x" in lines[1]
+
+
+def test_the_traffic_generator_makes_unique_questions_except_deliberate_retries(monkeypatch):
+    from friday import traffic
+    seen = []
+    monkeypatch.setattr(traffic, "post_ask", lambda url, q, user, timeout=30: (seen.append((q, user)) or (200, {})))
+    out = traffic.run("http://x", 400, rate=0, seed=3, retry_share=0.0)
+    assert out == {"sent": 400, "ok": 400, "failed": 0} and len(set(seen)) == 400
+    seen.clear()
+    traffic.run("http://x", 400, rate=0, seed=3, retry_share=0.1)
+    repeats = len(seen) - len(set(seen))
+    assert 20 <= repeats <= 60
+    assert traffic.run("http://x", 5, rate=0, seed=1)["sent"] == 5

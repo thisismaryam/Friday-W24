@@ -3,3 +3,11 @@ __pycache__/
 .venv/
 .env
 *.db
+
+# FRIDAY week 24: runtime files never go in Git (the practice evidence is copied to evidence/ on purpose)
+data/
+logs/
+*.log
+.env.*
+!.env.example
+dashboard.html
