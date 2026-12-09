@@ -1,0 +1,12 @@
+FRIDAY status at 2026-12-09T18:19:56Z
+  answering model   : primary
+  verdict           : DOWN  an alert is firing (burn rule): people are getting failed answers
+  alert level       : PAGE (rule: burn)  burn 1h 8.6, 6h 8.6, 3d 8.6, bad-hour streak 1
+  last hour         : 653 questions, 56 failed
+  last 5 minutes    : 653 questions, 56 failed   <- recovery shows here first
+  last 10 questions : 10 failed of 10
+  budget (7 days)   : 0% left, policy freeze
+  capacity today    : 653 of 1000 primary calls
+  last hour by model and status: primary/error=53, primary/ok=597, primary/retry=3
+  why they failed   : 53 x down: pretend primary model is down (HTTP 503)
+  why they failed   : 3 x same question again within 2 minutes

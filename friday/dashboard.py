@@ -57,6 +57,11 @@ def _iso(t):
     return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
 
+def _secs(ms):
+    """A speed people can read: 44 ms, 1.20 s."""
+    return f"{ms:.0f} ms" if ms < 1000 else f"{ms / 1000:.2f} s"
+
+
 def _pct(x, digits=1):
     return f"{x * 100:.{digits}f}%"
 
@@ -81,7 +86,7 @@ def _chart(hourly):
 def _alert_lines(path, n=6):
     try:
         with open(path, encoding="utf-8") as f:
-            lines = [ln.rstrip() for ln in f if ln.startswith("- ")]
+            lines = [ln.rstrip().replace("**", "") for ln in f if ln.startswith("- ")]
     except OSError:
         return []
     return lines[-n:]
@@ -108,7 +113,7 @@ def render(summary, settings, active_model="primary", alert_lines=()):
 
 <div class="grid">
 <div class="card"><h2>Traffic</h2><div class="big">{s['traffic']['per_hour']}</div><div class="sub">questions in the last hour<br>{s['traffic']['last_24h']} in 24 h, {s['traffic']['last_7d']} in {b['days']} days</div></div>
-<div class="card"><h2>Latency (p95)</h2><div class="big">{'n/a' if p95 is None else f'{p95 / 1000:.2f} s'}</div><div class="sub">19 in 20 answers were faster, last hour{'' if p95 is None else f'<br>median {s["latency"]["p50_ms_1h"] / 1000:.2f} s'}<br>warn above {s['latency']['warn_ms'] / 1000:g} s</div></div>
+<div class="card"><h2>Latency (p95)</h2><div class="big">{'n/a' if p95 is None else _secs(p95)}</div><div class="sub">19 in 20 answers were faster, last hour{'' if p95 is None else f'<br>median {_secs(s["latency"]["p50_ms_1h"])}'}<br>warn above {s['latency']['warn_ms'] / 1000:g} s</div></div>
 <div class="card"><h2>Errors</h2><div class="big">{_pct(e['rate_1h'])}</div><div class="sub">failed in the last hour<br>{_pct(e['rate_5m'])} in the last 5 min ({e['total_5m']} questions)<br>{_pct(e['rate_7d'], 2)} over {b['days']} days</div></div>
 <div class="card"><h2>Capacity</h2><div class="big">{_pct(cap['used_share'], 0)}</div><div class="sub">of today's free-model limit<br>{cap['calls_today']} of {cap['daily_quota']} calls (UTC day)</div></div>
 </div>

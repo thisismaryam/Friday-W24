@@ -14,11 +14,13 @@ The responder here is this script running the RUNBOOK's commands: there is no hu
 machinery (timers, alert rule), not how fast a person reads a page.
 """
 import argparse
+import calendar
 import json
 import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 
@@ -47,9 +49,35 @@ class Notes:
         return t
 
 
+class Load:
+    """Synthetic users who keep asking while the incident is handled: traffic does not pause for the responder."""
+
+    def __init__(self, base, seed, rate=30):
+        self.base, self.seed, self.rate = base, seed, rate
+        self.sent = self.failed = 0
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+
+    def _loop(self):
+        batch = 0
+        while not self._stop.is_set():
+            r = traffic.run(self.base, 5, rate=self.rate, seed=self.seed + batch, retry_share=0.004)
+            self.sent += r["sent"]
+            self.failed += r["failed"]
+            batch += 1
+
+    def start(self):
+        self._thread.start()
+        return self
+
+    def stop(self):
+        self._stop.set()
+        self._thread.join(30)
+
+
 def ops(args, env):
     out = subprocess.run([sys.executable, "-m", "friday.ops", *args], env=env, capture_output=True, text=True, timeout=60)
-    return (out.stdout + out.stderr).strip()
+    return (out.stdout + out.stderr).rstrip()
 
 
 def get(url, timeout=10):
@@ -108,16 +136,14 @@ def main(argv=None):
 
         # ---- the safe failure, on purpose ---------------------------------------------------------------------
         notes.add("BREAK", ops(["fault", "primary", "down"], env) + "   <- the failure we caused on purpose", "break")
-        sent_during = failed_during = 0
-        detected = None
-        deadline = time.time() + 180
+        load = Load(base, args.seed + 100).start()          # the users carry on asking through the whole incident
+        detected, deadline = None, time.time() + 180
         while time.time() < deadline and detected is None:
-            r = traffic.run(base, 10, rate=60, seed=args.seed + sent_during, retry_share=0.004)
-            sent_during += r["sent"]
-            failed_during += r["failed"]
+            time.sleep(0.2)
             if alert_page_written(alerts_path):
-                detected = notes.add("DETECT", f"the checker wrote a PAGE to {args.alerts} (after {sent_during} questions, {failed_during} failed)", "alert_seen")
+                detected = notes.add("DETECT", f"the checker wrote a PAGE to {args.alerts} (users so far since the break: {load.sent} questions, {load.failed} failed)", "alert_seen")
         if detected is None:
+            load.stop()
             notes.add("BLOCKED", "no PAGE appeared within 180 s: the incident could not be completed")
             return 1
         page = [ln.strip() for ln in open(alerts_path, encoding="utf-8") if "**PAGE**" in ln][0]
@@ -139,8 +165,9 @@ def main(argv=None):
             notes.add("BLOCKED", "the backup model did not answer every probe")
             return 1
         notes.add("2 verify", "answers work again (5 of 5 probes answered by the backup model)", "recovered")
-        r = traffic.run(base, 120, rate=60, seed=args.seed + 7, retry_share=0.004)
-        notes.add("verify", f"traffic on the backup: {r['sent']} questions, {r['ok']} answered, {r['failed']} failed", "after_switch")
+        before = (load.sent, load.failed)
+        time.sleep(6)
+        notes.add("verify", f"live traffic during 6 s on the backup: {load.sent - before[0]} questions, {load.failed - before[1]} failed", "after_switch")
         after = ops(["status"], env)
         notes.add("verify", "ops status after the switch:\n" + after)
         open(os.path.join(args.evidence, "ops-status-after-switch.txt"), "w", encoding="utf-8").write(after + "\n")
@@ -151,8 +178,10 @@ def main(argv=None):
         notes.add("5 fix", ops(["fault", "primary", "ok"], env), "fixed")
         notes.add("5 fix", ops(["switch", "primary"], env), "back_to_primary")
         notes.add("verify", "ops probe after switching back:\n" + ops(["probe", "--url", base], env))
-        r = traffic.run(base, 60, rate=60, seed=args.seed + 9, retry_share=0.004)
-        notes.add("verify", f"traffic back on the primary: {r['sent']} questions, {r['ok']} answered, {r['failed']} failed", "end")
+        before = (load.sent, load.failed)
+        time.sleep(6)
+        notes.add("verify", f"live traffic during 6 s back on the primary: {load.sent - before[0]} questions, {load.failed - before[1]} failed", "end")
+        load.stop()
         final = ops(["status"], env)
         notes.add("verify", "ops status at the end:\n" + final)
         open(os.path.join(args.evidence, "ops-status-final.txt"), "w", encoding="utf-8").write(final + "\n")
@@ -160,6 +189,8 @@ def main(argv=None):
         open(os.path.join(args.evidence, "dashboard-final.html"), "w", encoding="utf-8").write(get(base + "/dashboard"))
         open(os.path.join(args.evidence, "summary-final.json"), "w", encoding="utf-8").write(json.dumps(json.loads(get(base + "/api/summary")), indent=2))
     finally:
+        if "load" in locals():
+            load.stop()
         proc.terminate()
         try:
             proc.wait(10)
@@ -170,18 +201,25 @@ def main(argv=None):
     # ---- the evidence, worked out from the real rows ---------------------------------------------------------------
     rows = MetricsStore(os.path.join(data, "metrics.jsonl")).read()
     t = notes.marks
-    bad = [r for r in rows if r["status"] != "ok"]
-    window = [r for r in rows if t["break"] <= r["time"] < t["recovered"]]
+    floor = {k: int(v) for k, v in t.items()}          # rows are stamped in whole seconds, so compare in whole seconds
+    page_at = calendar.timegm(time.strptime(page.split()[1], "%Y-%m-%dT%H:%M:%SZ"))
+    errors = [r for r in rows if r["status"] == "error"]    # the model failing: what the outage did
+    others = [r for r in rows if r["status"] not in ("ok", "error")]
     summary = {
-        "questions_total": len(rows), "failed_total": len(bad),
-        "failed_by_status": {s: sum(1 for r in bad if r["status"] == s) for s in sorted({r["status"] for r in bad})},
-        "break_at": iso(t["break"]), "alert_seen_at": iso(t["alert_seen"]), "recovered_at": iso(t["recovered"]),
-        "seconds_break_to_alert_seen": round(t["alert_seen"] - t["break"], 1),
-        "seconds_alert_seen_to_recovered": round(t["recovered"] - t["alert_seen"], 1),
-        "seconds_break_to_recovered": round(t["recovered"] - t["break"], 1),
-        "questions_between_break_and_recovery": len(window), "failed_between_break_and_recovery": sum(1 for r in window if r["status"] != "ok"),
-        "first_failed_row_at": iso(min(r["time"] for r in bad)) if bad else None,
-        "last_failed_row_at": iso(max(r["time"] for r in bad)) if bad else None,
+        "questions_total": len(rows), "failed_total": len(errors) + len(others),
+        "failed_by_status": {s_: sum(1 for r in rows if r["status"] == s_) for s_ in sorted({r["status"] for r in rows}) if s_ != "ok"},
+        "baseline_failed_rows_before_the_break": sum(1 for r in rows if r["status"] != "ok" and r["time"] < floor["break"]),
+        "break_at": iso(t["break"]), "page_written_at": iso(page_at), "switch_at": iso(t["switch"]), "recovered_at": iso(t["recovered"]),
+        "seconds_break_to_page": page_at - int(t["break"]),
+        "seconds_page_to_switch": int(t["switch"]) - page_at,
+        "seconds_break_to_switch": int(t["switch"]) - int(t["break"]),
+        "seconds_break_to_recovered_probe": round(t["recovered"] - t["break"], 1),
+        "outage_errors_total": len(errors),
+        "outage_errors_before_the_page": sum(1 for r in errors if r["time"] <= page_at),
+        "outage_errors_between_page_and_switch": sum(1 for r in errors if page_at < r["time"] <= floor["switch"]),
+        "outage_errors_after_switch": sum(1 for r in errors if r["time"] > floor["switch"]),
+        "first_outage_error_at": iso(min(r["time"] for r in errors)) if errors else None,
+        "last_outage_error_at": iso(max(r["time"] for r in errors)) if errors else None,
         "p95_latency_ms_all": sorted(r["latency_ms"] for r in rows)[max(0, -(-len(rows) * 95 // 100) - 1)],
     }
     json.dump(summary, open(os.path.join(args.evidence, "run-summary.json"), "w", encoding="utf-8"), indent=2)
