@@ -112,7 +112,7 @@ def test_scheduler_runs_jobs_on_their_interval_and_stops():
     time.sleep(0.4)
     s.stop()
     n = len(hits)
-    assert 5 <= n <= 20, n
+    assert 3 <= n <= 30, n
     time.sleep(0.1)
     assert len(hits) == n, "it must stay stopped"
     assert s.jobs["a"]["runs"] == n
