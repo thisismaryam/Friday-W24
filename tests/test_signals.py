@@ -108,3 +108,16 @@ def test_capacity_counts_only_todays_primary_calls(settings):
     rows = [row(start - 1), row(start + 5), row(start + 6, model="backup"), row(start + 7, model="none"), row(start + 8)]
     s = summarize(rows, NOW, settings)
     assert s["capacity"]["calls_today"] == 2
+
+
+def test_summary_says_recovering_when_the_alert_is_open_but_the_last_questions_all_worked(settings):
+    rows = [row(NOW - 3 * H - i) for i in range(100)] + [row(NOW - 300 - i, "error") for i in range(40)]
+    rows += [row(NOW - 60 + i) for i in range(20)]                       # then 20 good answers
+    s = summarize(sorted(rows, key=lambda r: r["time"]), NOW, settings)
+    assert s["alert"]["level"] == "page" and s["recent_clean"] and s["state"] == "recovering"
+    assert "last 20 questions all worked" in s["reasons"][0]
+    rows.append(row(NOW - 1, "error"))                                    # one more failure: back to down
+    s = summarize(sorted(rows, key=lambda r: r["time"]), NOW, settings)
+    assert s["state"] == "down" and not s["recent_clean"]
+    rows2 = [row(NOW - 60 + i) for i in range(19)]
+    assert summarize(rows2, NOW, settings)["recent_clean"] is False       # fewer than 20 questions is not enough proof

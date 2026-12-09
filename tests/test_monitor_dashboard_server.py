@@ -292,3 +292,10 @@ def test_the_traffic_generator_makes_unique_questions_except_deliberate_retries(
     repeats = len(seen) - len(set(seen))
     assert 20 <= repeats <= 60
     assert traffic.run("http://x", 5, rate=0, seed=1)["sent"] == 5
+
+
+def test_dashboard_says_recovering_not_down_once_answers_work_again(settings):
+    spec = [(3 * H + i, "ok") for i in range(200)] + [(300 + i, "error") for i in range(60)] + [(i, "ok") for i in range(25)]
+    page = render(settings, spec)
+    assert "FRIDAY is recovering" in page and "NOT OK" not in page and "s-recovering" in page
+    assert "the 6h alert window still holds" in page or "alert window still holds" in page

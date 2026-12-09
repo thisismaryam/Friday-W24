@@ -71,6 +71,9 @@ def budget(rows, now, slo, days=7):
     }
 
 
+RECOVERED_AFTER = 20    # this many questions in a row, all fine, and FRIDAY counts as recovering
+
+
 def summarize(rows, now, settings):
     """Everything the dashboard and `ops status` show."""
     hour = in_window(rows, now, HOUR)
@@ -86,10 +89,17 @@ def summarize(rows, now, settings):
     p95_hour = nearest_rank([r["latency_ms"] for r in hour], 0.95)
     quota_used = len(today) / settings.daily_quota if settings.daily_quota else 0.0
 
+    newest = sorted(rows, key=lambda r: r["time"])[-RECOVERED_AFTER:]
+    recent_clean = len(newest) == RECOVERED_AFTER and all(r["status"] == "ok" for r in newest)
     reasons, state = [], "ok"
     if not rows or not day:
         state = "nodata"
-    if verdict_rows["level"] == "page":
+    if verdict_rows["level"] == "page" and recent_clean:
+        # The alert looks back 1 and 6 hours, so it stays open long after the cause is fixed. Do not tell people
+        # FRIDAY is down while their last questions all worked.
+        state = "recovering"
+        reasons = [f"the last {RECOVERED_AFTER} questions all worked, but the {verdict_rows['trigger']} alert window still holds the earlier failures"]
+    elif verdict_rows["level"] == "page":
         state, reasons = "down", [f"an alert is firing ({verdict_rows['rule']} rule): people are getting failed answers"]
     else:
         if verdict_rows["level"] == "ticket":
@@ -103,7 +113,7 @@ def summarize(rows, now, settings):
         if reasons and state != "nodata":
             state = "careful"
     return {
-        "now": now, "state": state, "reasons": reasons,
+        "now": now, "state": state, "reasons": reasons, "recent_clean": recent_clean,
         "traffic": {"per_hour": len(hour), "last_24h": len(day), "last_7d": b["total"]},
         "latency": {"p95_ms_1h": p95_hour, "p50_ms_1h": nearest_rank([r["latency_ms"] for r in hour], 0.5),
                     "p95_ms_24h": nearest_rank([r["latency_ms"] for r in day], 0.95), "warn_ms": settings.latency_warn_ms},

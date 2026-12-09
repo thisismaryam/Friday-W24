@@ -19,6 +19,7 @@ from friday.store import MetricsStore
 HEADLINE = {
     "ok": ("FRIDAY is OK", "Questions are getting working answers, within the promise."),
     "careful": ("FRIDAY is OK, but watch it", ""),
+    "recovering": ("FRIDAY is recovering", ""),
     "down": ("FRIDAY is NOT OK", ""),
     "nodata": ("No questions yet", "Nothing has been asked in the last 24 hours, so there is nothing to judge."),
 }
@@ -31,7 +32,7 @@ CSS = """
 main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
 .banner{border-radius:14px;padding:20px 24px;margin-bottom:20px;border:1px solid var(--line)}
 .banner h1{margin:0 0 4px;font-size:1.7rem}.banner p{margin:0;font-size:1.05rem}
-.s-ok{background:var(--okbg);color:var(--ok)}.s-careful{background:var(--warnbg);color:var(--warn)}
+.s-ok{background:var(--okbg);color:var(--ok)}.s-recovering,.s-careful{background:var(--warnbg);color:var(--warn)}
 .s-down{background:var(--badbg);color:var(--bad)}.s-nodata{background:var(--idlebg);color:var(--idle)}
 .banner p,.banner h1{color:var(--ink)}.banner .tag{font-weight:700;letter-spacing:.04em;font-size:.8rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:20px}

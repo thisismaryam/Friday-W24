@@ -178,7 +178,7 @@ def test_check_all_agrees_with_check_when_the_streak_is_quiet():
 def test_check_all_reports_the_numbers_it_decided_on():
     rows = make_rows(random.Random(2), 72, 50, {71: 0.5})
     got = check_all(rows, NOW)
-    assert set(got) == {"level", "rule", "rates", "burns", "streak"}
+    assert set(got) == {"level", "rule", "trigger", "rates", "burns", "streak"}
     assert got["rates"]["1h"] == pytest.approx(error_rate(rows, NOW, HOUR))
     assert got["burns"]["1h"] == pytest.approx(got["rates"]["1h"] / (1 - SLO))
 
@@ -190,3 +190,15 @@ def test_a_streak_page_beats_a_burn_ticket():
     got = check_all(rows, NOW)
     assert check(rows, NOW) == "ticket"
     assert got["level"] == "page" and got["rule"] == "streak"
+
+
+def test_check_all_names_the_window_that_tripped():
+    calm = [{"time": NOW - 2 * HOUR - i, "status": "ok"} for i in range(1000)]
+    # 1h at 20% (burn 20) pages through the 1-hour window
+    hot = [{"time": NOW - 1 - i, "status": "error" if i < 20 else "ok"} for i in range(100)]
+    assert check_all(hot + calm, NOW)["trigger"] == "1h"
+    # 1h at 8% (burn 8, calm) but the 6h window at 7.3 pages through the 6-hour window: the practice incident's shape
+    warm = [{"time": NOW - 1 - i, "status": "error" if i < 8 else "ok"} for i in range(100)]
+    got = check_all(warm + [{"time": NOW - 2 * HOUR - i, "status": "ok"} for i in range(11)], NOW)
+    assert got["level"] == "page" and got["trigger"] == "6h" and got["rule"] == "burn"
+    assert check_all(calm, NOW)["trigger"] is None

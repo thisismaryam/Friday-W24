@@ -79,7 +79,7 @@ def run_check(settings, rows=None, now=None, send=ntfy_send):
     line = None
     if level != "ok" and (level != before or now - (state.get("last_written") or 0) >= settings.remind_every_s):
         kind = level.upper() if level != before else f"{level.upper()} (still firing)"
-        line = f"- {iso(now)} **{kind}** rule={result['rule']} {describe(result, n_hour)} -> see RUNBOOK.md"
+        line = f"- {iso(now)} **{kind}** rule={result['rule']} window={result['trigger']} {describe(result, n_hour)} -> see RUNBOOK.md"
         state.update(level=level, last_written=now, since=state.get("since") if level == before else now)
     elif level == "ok" and before != "ok":
         line = (f"- {iso(now)} **RESOLVED** was {before.upper()} since {iso(state['since']) if state.get('since') else '?'}"
